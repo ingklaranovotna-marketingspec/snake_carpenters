@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TRUHLÁŘ SNAKE — Sbírej nářadí!</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Oswald:wght@700&display=swap');
+
+  :root {
+    --wood-dark: #3d1f0a;
+    --wood-mid: #6b3a1f;
+    --wood-light: #c47c3e;
+    --wood-pale: #e8b87a;
+    --wood-grain: #d4956a;
+    --saw-yellow: #f5c842;
+    --saw-dark: #c9920a;
+    --screen-bg: #2a3d1a;
+    --screen-green: #7ab648;
+    --screen-bright: #a8d96c;
+    --text-pale: #f5e8d0;
+    --shadow: rgba(0,0,0,0.5);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--wood-dark);
+    background-image:
+      repeating-linear-gradient(
+        90deg,
+        transparent,
+        transparent 40px,
+        rgba(0,0,0,0.05) 40px,
+        rgba(0,0,0,0.05) 42px
+      ),
+      repeating-linear-gradient(
+        180deg,
+        transparent,
+        transparent 8px,
+        rgba(255,255,255,0.02) 8px,
+        rgba(255,255,255,0.02) 9px
+      );
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Courier Prime', monospace;
+    padding: 20px;
+  }
+
+  h1 {
+    font-family: 'Oswald', sans-serif;
+    color: var(--saw-yellow);
+    font-size: clamp(1.4rem, 4vw, 2.2rem);
+    letter-spacing: 4px;
+    text-shadow: 3px 3px 0 var(--saw-dark), 0 0 20px rgba(245,200,66,0.3);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+
+  .subtitle {
+    color: var(--wood-pale);
+    font-size: 0.8rem;
+    letter-spacing: 2px;
+    margin-bottom: 20px;
+    opacity: 0.7;
+  }
+
+  .phone-shell {
+    background: linear-gradient(145deg, #5a3010, #3d1f0a);
+    border-radius: 28px 28px 32px 32px;
+    padding: 20px 18px 28px;
+    box-shadow:
+      0 0 0 3px #2a1205,
+      0 0 0 5px #7a4520,
+      8px 12px 30px rgba(0,0,0,0.7),
+      inset 0 1px 0 rgba(255,255,255,0.1);
+    position: relative;
+    width: min(360px, 95vw);
+  }
+
+  /* Wood grain lines */
+  .phone-shell::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 28px 28px 32px 32px;
+    background-image: repeating-linear-gradient(
+      170deg,
+      transparent,
+      transparent 20px,
+      rgba(0,0,0,0.07) 20px,
+      rgba(0,0,0,0.07) 21px
+    );
+    pointer-events: none;
+  }
+
+  .screen-bezel {
+    background: #1a1a1a;
+    border-radius: 8px;
+    padding: 8px;
+    margin-bottom: 18px;
+    box-shadow: inset 0 2px 8px rgba(0,0,0,0.8), 0 0 0 1px #0a0a0a;
+  }
+
+  canvas {
+    display: block;
+    background: var(--screen-bg);
+    border-radius: 4px;
+    image-rendering: pixelated;
+  }
+
+  .info-bar {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 2px;
+    color: var(--screen-bright);
+    font-size: 0.7rem;
+    letter-spacing: 1px;
+    font-family: 'Courier Prime', monospace;
+  }
+
+  .controls-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .dpad-btn {
+    width: 48px;
+    height: 48px;
+    background: linear-gradient(145deg, #8a4820, #5a2e0a);
+    border: none;
+    border-radius: 6px;
+    color: var(--saw-yellow);
+    font-size: 1.2rem;
+    cursor: pointer;
+    box-shadow:
+      0 4px 0 #3a1a05,
+      0 5px 8px rgba(0,0,0,0.4),
+      inset 0 1px 0 rgba(255,255,255,0.15);
+    transition: transform 0.08s, box-shadow 0.08s;
+    font-family: monospace;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .dpad-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #3a1a05, 0 2px 4px rgba(0,0,0,0.4), inset 0 1px 0 rgba(0,0,0,0.1);
+  }
+
+  .dpad-center {
+    width: 48px;
+    height: 48px;
+    background: linear-gradient(145deg, #c47c3e, #8a4820);
+    border: none;
+    border-radius: 50%;
+    color: var(--wood-dark);
+    font-size: 0.55rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #5a2e0a, 0 4px 8px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.2);
+    transition: transform 0.08s, box-shadow 0.08s;
+    font-family: 'Oswald', sans-serif;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .dpad-center:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #5a2e0a, 0 2px 4px rgba(0,0,0,0.4);
+  }
+
+  .spacer { width: 48px; height: 48px; }
+
+  #message-overlay {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    bottom: 0;
+    background: rgba(42, 61, 26, 0.93);
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--screen-bright);
+    font-family: 'Courier Prime', monospace;
+    text-align: center;
+    padding: 16px;
+    gap: 8px;
+  }
+
+  #message-overlay .msg-title {
+    font-family: 'Oswald', sans-serif;
+    font-size: 1.1rem;
+    color: var(--saw-yellow);
+    letter-spacing: 3px;
+  }
+
+  #message-overlay .msg-body {
+    font-size: 0.65rem;
+    line-height: 1.6;
+    opacity: 0.9;
+  }
+
+  #message-overlay .msg-score {
+    font-size: 1.3rem;
+    color: var(--saw-yellow);
+    font-family: 'Oswald', sans-serif;
+  }
+
+  .hidden { display: none !important; }
+
+  .brand-footer {
+    margin-top: 14px;
+    color: var(--wood-grain);
+    font-size: 0.6rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    opacity: 0.6;
+    text-align: center;
+  }
+
+  /* Nail decorations */
+  .nail {
+    width: 10px; height: 10px;
+    background: radial-gradient(circle at 35% 35%, #ccc, #666);
+    border-radius: 50%;
+    position: absolute;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.5);
+  }
+  .nail.tl { top: 12px; left: 12px; }
+  .nail.tr { top: 12px; right: 12px; }
+  .nail.bl { bottom: 12px; left: 12px; }
+  .nail.br { bottom: 12px; right: 12px; }
+</style>
+</head>
+<body>
+
+<h1>🪚 Truhlář Snake</h1>
+<p class="subtitle">Sbírej nářadí — vyhni se pilinám</p>
+
+<div class="phone-shell">
+  <div class="nail tl"></div>
+  <div class="nail tr"></div>
+  <div class="nail bl"></div>
+  <div class="nail br"></div>
+
+  <div class="screen-bezel">
+    <div class="info-bar">
+      <span>SKÓRE: <span id="score-display">0</span></span>
+      <span>REKORD: <span id="hi-display">0</span></span>
+      <span>LVL: <span id="level-display">1</span></span>
+    </div>
+    <div style="position:relative">
+      <canvas id="gameCanvas" width="280" height="224"></canvas>
+      <div id="message-overlay">
+        <div class="msg-title">🔨 TRUHLÁŘ SNAKE</div>
+        <div class="msg-body">
+          Sbírej nářadí a pomáhej<br>
+          truhlářům s výbavou!<br><br>
+          🔨 Kladivo = 1 bod<br>
+          🪚 Pila = 3 body<br>
+          📐 Úhelník = 5 bodů<br><br>
+          Šipky nebo tlačítka níže
+        </div>
+        <div class="msg-body" style="margin-top:4px">— Stiskni START —</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls-area">
+    <div class="btn-row">
+      <div class="spacer"></div>
+      <button class="dpad-btn" id="btn-up">▲</button>
+      <div class="spacer"></div>
+    </div>
+    <div class="btn-row">
+      <button class="dpad-btn" id="btn-left">◀</button>
+      <button class="dpad-center" id="btn-start">START<br>/ PAUSE</button>
+      <button class="dpad-btn" id="btn-right">▶</button>
+    </div>
+    <div class="btn-row">
+      <div class="spacer"></div>
+      <button class="dpad-btn" id="btn-down">▼</button>
+      <div class="spacer"></div>
+    </div>
+  </div>
+</div>
+
+<div class="brand-footer">dodavatel nářadí pro truhlářské mistry</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const COLS = 20, ROWS = 16;
+const CELL = canvas.width / COLS; // 14px
+
+// Colors matching Nokia screen greens + wood theme
+const COLORS = {
+  bg:       '#2a3d1a',
+  gridLine: '#253618',
+  snake:    '#4a7c20',
+  snakeHead:'#7ab648',
+  snakeEye: '#1a2d0a',
+  sawdust:  '#7a5a2a',
+  sawdustD: '#5a3e18',
+  text:     '#a8d96c',
+  items: {
+    hammer:   { color: '#d4956a', glow: '#c47c3e' },
+    saw:      { color: '#a8d96c', glow: '#7ab648' },
+    square:   { color: '#f5c842', glow: '#c9920a' },
+  }
+};
+
+// Item types
+const ITEMS = [
+  { type: 'hammer', symbol: '🔨', points: 1, weight: 6 },
+  { type: 'saw',    symbol: '🪚', points: 3, weight: 3 },
+  { type: 'square', symbol: '📐', points: 5, weight: 1 },
+];
+
+let snake, dir, nextDir, food, sawdust, score, hiScore, level, gameState, loopId, frameCount;
+
+function init() {
+  snake = [
+    { x: 10, y: 8 },
+    { x: 9,  y: 8 },
+    { x: 8,  y: 8 },
+  ];
+  dir = { x: 1, y: 0 };
+  nextDir = { x: 1, y: 0 };
+  sawdust = [];
+  score = 0;
+  level = 1;
+  frameCount = 0;
+  placeFood();
+  updateHUD();
+}
+
+function placeFood() {
+  let pos;
+  do {
+    pos = { x: Math.floor(Math.random() * COLS), y: Math.floor(Math.random() * ROWS) };
+  } while (snake.some(s => s.x === pos.x && s.y === pos.y) ||
+           sawdust.some(s => s.x === pos.x && s.y === pos.y));
+
+  // Weighted random item pick
+  const total = ITEMS.reduce((a, i) => a + i.weight, 0);
+  let r = Math.random() * total;
+  let item = ITEMS[0];
+  for (const it of ITEMS) {
+    r -= it.weight;
+    if (r <= 0) { item = it; break; }
+  }
+  food = { ...pos, ...item };
+}
+
+function spawnSawdust(x, y) {
+  // Add a few sawdust obstacles as game progresses
+  if (sawdust.length < level * 2 && Math.random() < 0.4) {
+    let pos;
+    let tries = 0;
+    do {
+      pos = { x: Math.floor(Math.random() * COLS), y: Math.floor(Math.random() * ROWS) };
+      tries++;
+    } while (tries < 30 && (
+      snake.some(s => s.x === pos.x && s.y === pos.y) ||
+      sawdust.some(s => s.x === pos.x && s.y === pos.y) ||
+      (pos.x === food.x && pos.y === food.y)
+    ));
+    if (tries < 30) sawdust.push(pos);
+  }
+}
+
+function getSpeed() {
+  return Math.max(80, 220 - (level - 1) * 20);
+}
+
+function updateHUD() {
+  document.getElementById('score-display').textContent = score;
+  document.getElementById('hi-display').textContent = hiScore || 0;
+  document.getElementById('level-display').textContent = level;
+}
+
+function step() {
+  dir = { ...nextDir };
+  const head = { x: (snake[0].x + dir.x + COLS) % COLS, y: (snake[0].y + dir.y + ROWS) % ROWS };
+
+  // Collision with self
+  if (snake.some(s => s.x === head.x && s.y === head.y)) {
+    gameOver(); return;
+  }
+  // Collision with sawdust
+  if (sawdust.some(s => s.x === head.x && s.y === head.y)) {
+    gameOver(); return;
+  }
+
+  snake.unshift(head);
+
+  if (head.x === food.x && head.y === food.y) {
+    score += food.points * level;
+    if (score > (hiScore || 0)) hiScore = score;
+    if (score % 15 === 0) level++;
+    spawnSawdust(head.x, head.y);
+    placeFood();
+    updateHUD();
+  } else {
+    snake.pop();
+  }
+
+  frameCount++;
+}
+
+// ---- DRAWING ----
+
+function drawGrid() {
+  ctx.fillStyle = COLORS.bg;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Subtle wood grain lines on bg
+  ctx.strokeStyle = COLORS.gridLine;
+  ctx.lineWidth = 0.5;
+  for (let x = 0; x <= COLS; x++) {
+    ctx.beginPath();
+    ctx.moveTo(x * CELL, 0);
+    ctx.lineTo(x * CELL, canvas.height);
+    ctx.stroke();
+  }
+  for (let y = 0; y <= ROWS; y++) {
+    ctx.beginPath();
+    ctx.moveTo(0, y * CELL);
+    ctx.lineTo(canvas.width, y * CELL);
+    ctx.stroke();
+  }
+}
+
+function drawSawdust() {
+  for (const s of sawdust) {
+    const x = s.x * CELL, y = s.y * CELL;
+    ctx.fillStyle = COLORS.sawdust;
+    ctx.fillRect(x + 1, y + 1, CELL - 2, CELL - 2);
+    // Cross pattern
+    ctx.fillStyle = COLORS.sawdustD;
+    ctx.fillRect(x + 3, y + 1, 2, CELL - 2);
+    ctx.fillRect(x + 1, y + 3, CELL - 2, 2);
+    ctx.fillRect(x + 7, y + 1, 2, CELL - 2);
+    ctx.fillRect(x + 1, y + 7, CELL - 2, 2);
+  }
+}
+
+function drawSnake() {
+  snake.forEach((seg, i) => {
+    const x = seg.x * CELL, y = seg.y * CELL;
+    const isHead = i === 0;
+    const color = isHead ? COLORS.snakeHead : COLORS.snake;
+
+    // Body segment with border
+    ctx.fillStyle = color;
+    ctx.fillRect(x + 1, y + 1, CELL - 2, CELL - 2);
+
+    // Highlight edge
+    ctx.fillStyle = isHead ? '#9cd960' : '#5a8c30';
+    ctx.fillRect(x + 1, y + 1, CELL - 2, 2);
+    ctx.fillRect(x + 1, y + 1, 2, CELL - 2);
+
+    // Eyes on head
+    if (isHead) {
+      ctx.fillStyle = COLORS.snakeEye;
+      const [ex1, ey1, ex2, ey2] = getEyePositions(x, y);
+      ctx.fillRect(ex1, ey1, 2, 2);
+      ctx.fillRect(ex2, ey2, 2, 2);
+    }
+
+    // Segment divider
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.fillRect(x + CELL - 2, y + 1, 1, CELL - 2);
+    ctx.fillRect(x + 1, y + CELL - 2, CELL - 2, 1);
+  });
+}
+
+function getEyePositions(x, y) {
+  if (dir.x === 1)  return [x + CELL - 4, y + 3,  x + CELL - 4, y + CELL - 5];
+  if (dir.x === -1) return [x + 2,         y + 3,  x + 2,        y + CELL - 5];
+  if (dir.y === -1) return [x + 3,         y + 2,  x + CELL - 5, y + 2];
+  return                   [x + 3,         y + CELL - 4, x + CELL - 5, y + CELL - 4];
+}
+
+function drawFood() {
+  const x = food.x * CELL + CELL / 2;
+  const y = food.y * CELL + CELL / 2;
+
+  // Pulse glow
+  const pulse = 0.7 + 0.3 * Math.sin(frameCount * 0.15);
+  const col = COLORS.items[food.type];
+
+  ctx.save();
+  ctx.shadowBlur = 6 * pulse;
+  ctx.shadowColor = col.glow;
+
+  // Draw emoji-like icon as pixel art substitute
+  ctx.font = `${CELL - 2}px serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(food.symbol, x, y + 1);
+
+  ctx.restore();
+}
+
+function drawFrame() {
+  drawGrid();
+  drawSawdust();
+  drawSnake();
+  drawFood();
+}
+
+// ---- GAME LOOP ----
+
+let lastTime = 0;
+let accumulator = 0;
+
+function gameLoop(timestamp) {
+  if (gameState !== 'playing') return;
+  const dt = timestamp - lastTime;
+  lastTime = timestamp;
+  accumulator += dt;
+
+  if (accumulator >= getSpeed()) {
+    accumulator -= getSpeed();
+    step();
+  }
+
+  drawFrame();
+  loopId = requestAnimationFrame(gameLoop);
+}
+
+function startGame() {
+  if (loopId) cancelAnimationFrame(loopId);
+  hideOverlay();
+  init();
+  gameState = 'playing';
+  lastTime = performance.now();
+  accumulator = 0;
+  loopId = requestAnimationFrame(gameLoop);
+}
+
+function pauseGame() {
+  if (gameState === 'playing') {
+    gameState = 'paused';
+    cancelAnimationFrame(loopId);
+    showOverlay('⏸ PAUZA', 'Stiskni START pro pokračování', score);
+  } else if (gameState === 'paused') {
+    hideOverlay();
+    gameState = 'playing';
+    lastTime = performance.now();
+    accumulator = 0;
+    loopId = requestAnimationFrame(gameLoop);
+  }
+}
+
+function gameOver() {
+  gameState = 'gameover';
+  cancelAnimationFrame(loopId);
+  drawFrame();
+  // Blink effect
+  let blinks = 0;
+  const blinkId = setInterval(() => {
+    ctx.fillStyle = blinks % 2 === 0 ? 'rgba(255,0,0,0.2)' : 'transparent';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    blinks++;
+    if (blinks >= 6) {
+      clearInterval(blinkId);
+      showOverlay(
+        '💔 KONEC HRY',
+        `Had narazil do ${sawdust.some(s => s.x === snake[0].x && s.y === snake[0].y) ? 'pilin!' : 'sebe!'}`,
+        score,
+        true
+      );
+    }
+  }, 150);
+}
+
+const overlay = document.getElementById('message-overlay');
+function showOverlay(title, body, sc, showScore = false) {
+  overlay.innerHTML = `
+    <div class="msg-title">${title}</div>
+    ${showScore ? `<div class="msg-score">${sc} bodů</div>` : ''}
+    <div class="msg-body">${body}</div>
+    ${showScore ? '<div class="msg-body" style="margin-top:6px">— Stiskni START pro novou hru —</div>' : ''}
+  `;
+  overlay.classList.remove('hidden');
+}
+function hideOverlay() { overlay.classList.add('hidden'); }
+
+// ---- INPUT ----
+document.addEventListener('keydown', e => {
+  switch (e.key) {
+    case 'ArrowUp':    case 'w': case 'W': if (dir.y !== 1) nextDir = { x:0, y:-1 }; break;
+    case 'ArrowDown':  case 's': case 'S': if (dir.y !== -1) nextDir = { x:0, y:1 }; break;
+    case 'ArrowLeft':  case 'a': case 'A': if (dir.x !== 1) nextDir = { x:-1, y:0 }; break;
+    case 'ArrowRight': case 'd': case 'D': if (dir.x !== -1) nextDir = { x:1, y:0 }; break;
+    case 'Enter': case ' ':
+      if (gameState === 'idle' || gameState === 'gameover') startGame();
+      else pauseGame();
+      break;
+  }
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+});
+
+document.getElementById('btn-up').addEventListener('click', () => { if (dir.y !== 1) nextDir = { x:0, y:-1 }; });
+document.getElementById('btn-down').addEventListener('click', () => { if (dir.y !== -1) nextDir = { x:0, y:1 }; });
+document.getElementById('btn-left').addEventListener('click', () => { if (dir.x !== 1) nextDir = { x:-1, y:0 }; });
+document.getElementById('btn-right').addEventListener('click', () => { if (dir.x !== -1) nextDir = { x:1, y:0 }; });
+document.getElementById('btn-start').addEventListener('click', () => {
+  if (!gameState || gameState === 'idle' || gameState === 'gameover') startGame();
+  else pauseGame();
+});
+
+// ---- INIT ----
+hiScore = 0;
+gameState = 'idle';
+init();
+drawFrame();
+</script>
+</body>
+</html>
